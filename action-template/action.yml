@@ -1,0 +1,37 @@
+name: "Action Template"
+description: "A simple, well-documented composite action template you can copy and adapt for new reusable actions."
+author: "Your Name <you@example.com>"
+inputs:
+  message:
+    description: "A sample input string."
+    required: false
+    default: "Hello from action-template"
+  uppercase:
+    description: "If true, converts the message to uppercase."
+    required: false
+    default: "false"
+outputs:
+  transformed-message:
+    description: "The transformed message (lower/upper as requested)."
+runs:
+  using: "composite"
+  steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Print inputs (for debugging)
+      run: |
+        echo "message='${{ inputs.message }}'"
+        echo "uppercase='${{ inputs.uppercase }}'"
+
+    - name: Transform message and set output
+      id: transform
+      shell: bash
+      run: |
+        msg="${{ inputs.message }}"
+        if [ "${{ inputs.uppercase }}" = "true" ] || [ "${{ inputs.uppercase }}" = "True" ]; then
+          out=$(echo "$msg" | tr '[:lower:]' '[:upper:]')
+        else
+          out=$(echo "$msg" | tr '[:upper:]' '[:lower:]')
+        fi
+        echo "transformed-message=$out" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,39 @@
+name: Get Checkout Ref
+description: "Determine the appropriate git ref (branch or commit) to checkout based on the event context."
+
+outputs:
+  ref:
+    description: "The ref (branch or commit) that callers should checkout"
+    value: ${{ steps.get-checkout-ref.outputs.ref }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: get-checkout-ref
+      name: Get current checkout ref
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        PR_MERGED: ${{ github.event.pull_request.merged }}
+        PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        GITHUB_REF: ${{ github.ref }}
+        GITHUB_SHA: ${{ github.sha }}
+      run: |
+        # Prefer any pull_request* event (pull_request, pull_request_target, etc.)
+        if [[ "$EVENT_NAME" == pull_request* ]]; then
+          if [ "$PR_MERGED" = "true" ]; then
+            REF="refs/heads/$PR_BASE_REF"
+          else
+            # Use head sha where available; fall back to github.sha if needed
+            REF="${PR_HEAD_SHA:-$GITHUB_SHA}"
+          fi
+        else
+          REF="$GITHUB_REF"
+        fi
+
+        # Expose output
+        echo "ref=$REF" >> "$GITHUB_OUTPUT"
+
+        # Also log the chosen ref for debugging
+        echo "Determined ref: $REF"
